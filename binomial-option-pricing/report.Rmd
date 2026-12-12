@@ -1,0 +1,337 @@
+---
+title: "Assignment 1"
+author: "Danciu Luca - 12600800"
+date: ""
+output:
+  pdf_document:
+    latex_engine: pdflatex
+    highlight: tango
+    keep_tex: false
+    number_sections: false
+fontsize: 11pt
+geometry:
+  - a4paper
+  - top=20mm
+  - bottom=20mm
+  - left=22mm
+  - right=22mm
+header-includes:
+  - \usepackage{booktabs}
+  - \usepackage{longtable}
+  - \usepackage{fancyhdr}
+  - \pagestyle{fancy}
+  - \fancyhf{}
+  - \fancyhead[L]{\small Quantitative Finance}
+  - \fancyhead[R]{\small Assignment 1}
+  - \fancyfoot[C]{\thepage}
+  - \setlength{\headheight}{14pt}
+  - \fvset{fontsize=\fontsize{9}{10.5}\selectfont}
+  - \setlength{\parindent}{0pt}
+  - \setlength{\parskip}{5pt}
+  - \newcommand{\treepanelspace}{\par\begingroup\dimen0=\pagegoal\advance\dimen0 by -\pagetotal\ifdim\dimen0<105pt\relax\aftergroup\newpage\fi\endgroup}
+---
+
+```{r setup, include=FALSE}
+local_tex <- file.path(
+  Sys.getenv("USERPROFILE"), "Documents", "Codex", ".tools",
+  "TinyTeX", "bin", "windows"
+)
+if (dir.exists(local_tex)) {
+  Sys.setenv(PATH = paste(local_tex, Sys.getenv("PATH"),
+                         sep = .Platform$path.sep))
+}
+knitr::opts_chunk$set(
+  echo = TRUE, message = FALSE, warning = FALSE,
+  error = FALSE, comment = NA, cache = FALSE
+)
+options(width = 78, digits = 7, scipen = 999)
+```
+
+<!-- Run the calculations first so the prices appear at the top.
+     The same valuation code is displayed in each section. -->
+
+```{r model-inputs, include=FALSE}
+Stock0 <- 6400
+vol_stock <- 0.12
+Strike1 <- 8000
+Strike2 <- 5400
+M <- 4
+N <- 40
+risk_free <- 0.024
+
+k <- exp(vol_stock * sqrt(M / N))
+Bt <- exp(risk_free * (M / N))
+q <- (Bt - 1 / k) / (k - 1 / k)
+```
+
+```{r european-valuation, include=FALSE}
+q1 <- 1 - q
+stock_prices <- matrix(NA, nrow = N + 1, ncol = N + 1)
+call_values <- matrix(
+  NA, nrow = nrow(stock_prices), ncol = ncol(stock_prices)
+)
+colnames(stock_prices) <- paste0("t", 0:N)
+rownames(stock_prices) <- paste0("d", 0:N)
+dimnames(call_values) <- dimnames(stock_prices)
+
+for (no_step in 0:N) {
+  for (no_down in 0:no_step) {
+    stock_prices[no_down + 1, no_step + 1] <-
+      Stock0 * k^(no_step - no_down) * (1 / k)^no_down
+  }
+}
+
+for (no_down in 0:N) {
+  call_values[no_down + 1, N + 1] <- pmax(
+    stock_prices[no_down + 1, N + 1] - Strike1, 0
+  )
+}
+
+for (no_step in N:1) {
+  for (no_down in 1:no_step) {
+    call_values[no_down, no_step] <- (1 / Bt) * (
+      q * call_values[no_down, no_step + 1] +
+      q1 * call_values[no_down + 1, no_step + 1]
+    )
+  }
+}
+```
+
+```{r american-valuation, include=FALSE}
+put_values <- matrix(
+  NA, nrow = nrow(stock_prices), ncol = ncol(stock_prices)
+)
+dimnames(put_values) <- dimnames(stock_prices)
+
+for (no_down in 0:N) {
+  put_values[no_down + 1, N + 1] <- pmax(
+    Strike2 - stock_prices[no_down + 1, N + 1], 0
+  )
+}
+
+for (no_step in N:1) {
+  for (no_down in 1:no_step) {
+    put_values[no_down, no_step] <- max(
+      (1 / Bt) * (
+        q * put_values[no_down, no_step + 1] +
+        q1 * put_values[no_down + 1, no_step + 1]
+      ),
+      max(Strike2 - stock_prices[no_down, no_step], 0)
+    )
+  }
+}
+```
+
+```{r power-valuation, include=FALSE}
+power_exponent <- 3
+repurchase_price <- 10000
+call_year <- 1
+
+step_length <- M / N
+call_column <- ceiling(call_year / step_length) + 1
+
+power_values <- matrix(
+  NA_real_,
+  nrow = nrow(stock_prices),
+  ncol = ncol(stock_prices),
+  dimnames = dimnames(stock_prices)
+)
+
+# Terminal payoffs
+for (no_down in 0:N) {
+  power_values[no_down + 1, N + 1] <-
+    stock_prices[no_down + 1, N + 1]^power_exponent
+}
+
+# Backward valuation
+for (no_step in N:1) {
+  for (no_down in 1:no_step) {
+    continuation_value <- (
+      q * power_values[no_down, no_step + 1] +
+      q1 * power_values[no_down + 1, no_step + 1]
+    ) / Bt
+
+    if (no_step == call_column) {
+      power_values[no_down, no_step] <- min(
+        repurchase_price, continuation_value
+      )
+    } else {
+      power_values[no_down, no_step] <- continuation_value
+    }
+  }
+}
+```
+
+```{r final-values, include=FALSE}
+option_values_final <- c(
+  call_values[1, 1], put_values[1, 1], power_values[1, 1]
+)
+names(option_values_final) <- c(
+  "European Call", "American Put", "Power Option"
+)
+```
+
+```{r table-formatting, include=FALSE}
+# Display formatting only: the valuation matrices remain numeric.
+format_tree_value <- function(x, abbreviate = FALSE) {
+  if (is.na(x)) return("")
+  if (abbreviate) {
+    if (x >= 1e12) return(paste0(round(x / 1e12, 2), "T"))
+    if (x >= 1e9) return(paste0(round(x / 1e9, 2), "B"))
+    if (x >= 1e6) return(paste0(round(x / 1e6, 2), "M"))
+  }
+  formatC(x, format = "f", digits = 2, big.mark = ",")
+}
+
+tree_display_audit <- new.env(parent = emptyenv())
+print_tree <- function(x, title, abbreviate = FALSE,
+                       columns_per_panel = 7) {
+  shown <- x
+  shown[] <- vapply(
+    as.vector(x), format_tree_value, character(1),
+    abbreviate = abbreviate
+  )
+  starts <- seq.int(1, ncol(x), by = columns_per_panel)
+  node_count <- 0L
+  covered_columns <- integer()
+
+  cat("\\begingroup\n\\footnotesize\n")
+  cat("\\setlength{\\tabcolsep}{4pt}\n")
+  cat("\\renewcommand{\\arraystretch}{0.98}\n")
+  for (first_col in starts) {
+    last_col <- min(first_col + columns_per_panel - 1, ncol(x))
+    columns <- first_col:last_col
+    rows <- which(rowSums(!is.na(x[, columns, drop = FALSE])) > 0)
+    node_count <- node_count + sum(!is.na(x[rows, columns]))
+    covered_columns <- c(covered_columns, columns)
+
+    panel_title <- paste0(
+      title, ": ", colnames(x)[first_col],
+      " to ", colnames(x)[last_col]
+    )
+    header <- paste(c("", colnames(x)[columns]), collapse = " & ")
+    header <- paste0(header, "\\\\\n")
+    total_columns <- length(columns) + 1L
+    alignment <- paste0("l", paste(rep("r", length(columns)), collapse = ""))
+
+    cat("\\treepanelspace\n")
+    cat("\\begin{longtable}{", alignment, "}\n", sep = "")
+    cat("\\caption{", panel_title, "}\\\\\n", sep = "")
+    cat("\\toprule\n", header, "\\midrule\n\\endfirsthead\n", sep = "")
+    cat("\\multicolumn{", total_columns, "}{c}{",
+        panel_title, " (continued)}\\\\\n", sep = "")
+    cat("\\toprule\n", header, "\\midrule\n\\endhead\n", sep = "")
+    cat("\\midrule\n\\multicolumn{", total_columns,
+        "}{r}{Continued on next page}\\\\\n\\endfoot\n", sep = "")
+    cat("\\bottomrule\n\\endlastfoot\n")
+    for (row in rows) {
+      cat(paste(c(rownames(x)[row], shown[row, columns]),
+                collapse = " & "), "\\\\\n", sep = "")
+    }
+    cat("\\end{longtable}\n\n")
+  }
+  cat("\\endgroup\n")
+  assign(title, list(
+    nodes = node_count, columns = covered_columns,
+    panels = length(starts)
+  ), envir = tree_display_audit)
+  invisible(NULL)
+}
+```
+
+# Valuation results
+
+The t0 prices are:
+
+```{r summary-table, echo=FALSE, results='asis'}
+knitr::kable(
+  data.frame(
+    Option = names(option_values_final),
+    Value = unname(option_values_final)
+  ),
+  format = "latex", booktabs = TRUE,
+  row.names = FALSE, align = c("l", "r"),
+  col.names = c("Option", "Arbitrage-free price"),
+  digits = 4, format.args = list(big.mark = ",")
+)
+```
+
+# Model inputs
+
+The model uses 40 CRR steps over four years, with 12% annual volatility
+and a 2.4% continuously compounded risk-free rate. It assumes no
+dividends or trading costs. `Bt` is the one-step growth factor.
+
+```{r show-model-inputs, ref.label='model-inputs', eval=FALSE, include=TRUE, echo=TRUE}
+
+```
+
+The Martingale probabilities are $q=$ `r format(q, digits = 8)`
+and $1-q=$ `r format(q1, digits = 8)`.
+
+The matrix columns `t0` to `t40` are time steps, each lasting 0.1 years;
+`t10` is year 1. Rows `d0` to `d40` count down moves. Blank cells are
+outside the tree. Values are rounded for display, and each matrix is
+split into seven-column panels.
+
+\newpage
+
+# European call
+
+The call has a strike of 8,000 and can only be exercised at expiry.
+The code sets the payoff $\max(S_T-8{,}000,0)$ and discounts backwards
+through the tree.
+
+```{r show-european-valuation, ref.label='european-valuation', eval=FALSE, include=TRUE, echo=TRUE}
+
+```
+
+## European call value matrix
+
+```{r european-tree, echo=FALSE, results='asis'}
+print_tree(call_values, "European call")
+```
+
+\newpage
+
+# American put
+
+The put has a strike of 5,400. At each tree date, the code chooses
+the higher of immediate exercise and discounted continuation.
+
+```{r show-american-valuation, ref.label='american-valuation', eval=FALSE, include=TRUE, echo=TRUE}
+
+```
+
+## American put value matrix
+
+```{r american-tree, echo=FALSE, results='asis'}
+print_tree(put_values, "American put")
+```
+
+\newpage
+
+# Callable power option
+
+The payoff is $S_T^3$ if the option is not repurchased. The seller has
+one repurchase opportunity, at year 1, for 10,000. The minimum comparison
+is applied only at that date, in column `t10`.
+
+```{r show-power-valuation, ref.label='power-valuation', eval=FALSE, include=TRUE, echo=TRUE}
+
+```
+
+## Power option value matrix
+
+The seller repurchases at year 1 in every state, so the time-0 price is
+$10{,}000e^{-0.024}=$ `r format(round(power_values[1, 1], 4), nsmall = 4, big.mark = ',')`.
+Entries after `t10` are continuation values **if the option is not
+repurchased**. The actual contract ends at year 1 under this decision.
+
+Large values use **M = million, B = billion and T = trillion**.
+Abbreviations affect only the displayed values.
+
+```{r power-tree, echo=FALSE, results='asis'}
+print_tree(power_values, "Power option", abbreviate = TRUE)
+```
+
