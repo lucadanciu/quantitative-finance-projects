@@ -1,0 +1,25 @@
+.venv/
+venv/
+.Rproj.user/
+.Rhistory
+.RData
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.vscode/
+.DS_Store
+Thumbs.db
+# Raw market inputs
+spy_2023/
+spy_eod_*.txt
+*.7z
+# Rendering intermediates
+.quarto/
+*_cache/
+*_files/
+*.aux
+*.log
+*.out
+*.toc
+*.tex
+Rplots.pdf
