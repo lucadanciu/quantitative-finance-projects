@@ -1,0 +1,44 @@
+project:
+  type: default
+  output-dir: reports
+  execute-dir: project
+  render:
+    - hedging_research.ipynb
+
+toc: true
+toc-depth: 2
+number-sections: true
+execute:
+  enabled: false
+  echo: true
+  warning: false
+format:
+  html:
+    output-file: hedging_report.html
+    theme: cosmo
+    toc-location: left
+    format-links: false
+    other-links:
+      - text: "PDF report"
+        href: hedging_report.pdf
+        icon: file-pdf
+    code-fold: false
+    code-overflow: wrap
+    embed-resources: true
+    css: report_style.css
+  typst:
+    output-file: hedging_report.pdf
+    papersize: a4
+    fontsize: 10pt
+    mainfont: "New Computer Modern"
+    margin:
+      x: 20mm
+      top: 20mm
+      bottom: 18mm
+    include-in-header:
+      text: |
+        #show raw.where(block: true): set text(font: "DejaVu Sans Mono", size: 7.5pt)
+        #show raw.where(block: true): it => block(breakable: it.text.len() > 900)[#it]
+    include-before-body:
+      text: |
+        #pagebreak(weak: true)
