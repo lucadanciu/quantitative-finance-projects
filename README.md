@@ -8,10 +8,10 @@ Four academic and independent projects on derivatives pricing, systematic portfo
 
 | Project | Methods | Report | Source |
 | --- | --- | --- | --- |
-| [Binomial Tree Option Pricing](binomial-option-pricing/) | CRR trees, backward induction, American exercise and a callable power payoff | [PDF](binomial-option-pricing/report.pdf) | [R script](binomial-option-pricing/option_pricing.R) |
-| [Monte Carlo Derivatives Pricing](monte-carlo-derivatives-pricing/) | Risk-neutral simulation, antithetic sampling, structured certificates and confidence intervals | [PDF](monte-carlo-derivatives-pricing/report.pdf) | [R script](monte-carlo-derivatives-pricing/derivatives_pricing.R) |
-| [Multi-Asset ETF Momentum Strategy](etf-momentum-strategy/) | Momentum signals, constrained quadratic programming, covariance shrinkage and chronological backtesting | [PDF](etf-momentum-strategy/report.pdf) | [R Markdown](etf-momentum-strategy/report.Rmd) |
-| [SPY Options Hedging](spy-options-hedging/) | Historical quotes, daily implied volatility, delta/gamma hedging, trading costs and asymmetric funding | [PDF](spy-options-hedging/report.pdf) | [Python notebook](spy-options-hedging/hedging_research.ipynb) |
+| [Binomial Tree Option Pricing](https://github.com/lucadanciu/quantitative-finance-projects/tree/main/binomial-option-pricing) | CRR trees, backward induction, American exercise and a callable power payoff | [PDF](binomial-option-pricing/report.pdf) | [R script](binomial-option-pricing/option_pricing.R) |
+| [Monte Carlo Derivatives Pricing](https://github.com/lucadanciu/quantitative-finance-projects/tree/main/monte-carlo-derivatives-pricing) | Risk-neutral simulation, antithetic sampling, structured certificates and confidence intervals | [PDF](monte-carlo-derivatives-pricing/report.pdf) | [R script](monte-carlo-derivatives-pricing/derivatives_pricing.R) |
+| [Multi-Asset ETF Momentum Strategy](https://github.com/lucadanciu/quantitative-finance-projects/tree/main/etf-momentum-strategy) | Momentum signals, constrained quadratic programming, covariance shrinkage and chronological backtesting | [PDF](etf-momentum-strategy/report.pdf) | [R Markdown](etf-momentum-strategy/report.Rmd) |
+| [SPY Options Hedging](https://github.com/lucadanciu/quantitative-finance-projects/tree/main/spy-options-hedging) | Historical quotes, daily implied volatility, delta/gamma hedging, trading costs and asymmetric funding | [PDF](spy-options-hedging/report.pdf) | [Python notebook](spy-options-hedging/hedging_research.ipynb) |
 
 ## Selected figures
 
